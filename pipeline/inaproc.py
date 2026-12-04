@@ -11,6 +11,7 @@ from collections import Counter, defaultdict
 from itkp import NUM
 from sumber import angka, dasar, kelas_metode, sesi
 
+WAKTU = {}   # dataset -> waktu berkas di server (ISO, UTC), diisi oleh baca()
 KATALOG_DIHITUNG = {"COMPLETED", "ON_PROCESS", "ON_ADDENDUM", "PAYMENT_OUTSIDE_SYSTEM"}
 KECIL = {"dan", "di", "dari", "ke", "serta", "pada", "untuk"}
 BESAR = {"UPT", "RSUD", "DPRD", "UKM", "RS", "SMA", "SMK", "SLB", "PPID", "BLUD", "I", "II", "III", "IV", "V", "VI"}
@@ -24,6 +25,10 @@ def baca(s, grup, klpd, dataset, tahun):
         print(f"  (kosong) {grup}/{dataset}", file=sys.stderr)
         return []
     r.raise_for_status()
+    lm = r.headers.get("Last-Modified")
+    if lm:
+        from email.utils import parsedate_to_datetime
+        WAKTU[f"{grup}/{dataset}"] = parsedate_to_datetime(lm).isoformat()
     rows = pq.read_table(io.BytesIO(r.content)).to_pylist()
     print(f"  {grup}/{dataset}: {len(rows):,} baris", file=sys.stderr)
     return rows

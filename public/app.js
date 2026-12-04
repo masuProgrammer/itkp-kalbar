@@ -14,6 +14,7 @@ const rp = (v) => {
   return 'Rp' + nf(0).format(v);
 };
 const BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const jam = (iso) => { if (!iso) return '–'; const [d, t] = String(iso).split('T'); return tgl(d) + ', ' + t.slice(0, 5).replace(':', '.') + ' WIB'; };
 const tgl = (s, th = true) => { const [y, m, d] = String(s).split('-').map(Number); return d + ' ' + BLN[m - 1] + (th ? ' ' + y : ''); };
 const slug = (s) => String(s).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -33,8 +34,18 @@ function banner() {
 function hero() {
   const p = D.pemprov, m = D.meta;
   $('#m-tahun').textContent = m.tahun || '';
-  $('#m-tgl').textContent = tgl(m.tanggal);
-  $('#m-upd').textContent = m.diperbarui ? m.diperbarui.slice(11, 16) + ' WIB' : '–';
+  $('#m-upd').textContent = jam(m.diperbarui);
+  const src = $('#m-src');
+  if (m.sumber_terbaru) {
+    src.textContent = jam(m.sumber_terbaru);
+    const umur = (Date.now() - Date.parse(m.sumber_terbaru)) / 864e5;
+    if (umur > 2) { src.classList.add('lama'); src.textContent += ' (' + Math.floor(umur) + ' hari lalu)'; }
+    const W = m.sumber_waktu || {};
+    $('#m-waktu').innerHTML = Object.keys(W).map((k) => `<li>${esc(k.split('/')[1].replace(/-/g, ' '))}: ${esc(jam(W[k]))}</li>`).join('');
+    $('#li-waktu').hidden = !Object.keys(W).length;
+  } else {
+    src.textContent = m.mode === 'contoh' ? 'belum terhubung (data contoh)' : jam(m.diperbarui);
+  }
   $('#m-sumber').textContent = m.sumber;
   document.querySelectorAll('.m-base').forEach((e) => { e.textContent = tgl(m.baseline, false); });
   $('#h-nilai').textContent = dec(p.nilai);

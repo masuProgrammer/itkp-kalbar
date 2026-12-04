@@ -130,6 +130,11 @@ def main():
         meta.update(mode="langsung", sumber=f"Dataset INAPROC KLPD {cfg.get('klpd', '')} (RUP, e-Kontrak tender/non-tender, pencatatan, e-Katalog) melalui data.pbj.my.id")
         try:
             riw[hari_ini], paket = (inaproc if pakai_inaproc else sumber).ringkas(cfg)
+            if inaproc.WAKTU:
+                w = {k: datetime.fromisoformat(x).astimezone(WIB).isoformat(timespec="minutes") for k, x in inaproc.WAKTU.items()}
+                meta["sumber_waktu"] = dict(sorted(w.items()))
+                meta["sumber_terbaru"] = max(w.values())
+                meta["sumber_terlama"] = min(w.values())
             tulis(RIWAYAT, riw)
             simpan = baca(PAKET_AWAL, None)
             if not simpan:  # realisasi tiap paket saat pertama kali tercatat = titik awal pemantauan

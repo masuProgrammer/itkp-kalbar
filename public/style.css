@@ -148,3 +148,11 @@ a.opd{color:var(--ink);text-decoration:underline;text-decoration-color:var(--lin
 a.opd:hover{text-decoration-color:var(--ink)}
 .d-act{display:flex;flex-wrap:wrap;gap:8px}
 a.btn{display:inline-flex;align-items:center;text-decoration:none}
+
+.upd{display:flex;flex-wrap:wrap;gap:6px 28px;margin:4px 0 0;font-size:14px}
+.upd div{display:flex;flex-direction:column}
+.upd dt{color:var(--mut);font-size:12px}
+.upd dd{margin:0;font-weight:600}
+.upd .mut,.mut{color:var(--mut);font-weight:400}
+.upd .lama{color:var(--warn)}
+.waktu{columns:2 280px;padding-left:1.1em;margin:6px 0}.waktu li{margin:2px 0;break-inside:avoid}
