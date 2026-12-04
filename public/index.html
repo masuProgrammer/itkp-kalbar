@@ -60,33 +60,10 @@
   </div>
 </section>
 
-<section class="band" id="daftar">
-  <div class="wrap">
-    <h2>Capaian per perangkat daerah</h2>
-    <div class="ctl">
-      <label class="srch"><span class="vh">Cari perangkat daerah</span><input id="q" type="search" placeholder="Cari OPD, mis. Dinas Kesehatan" autocomplete="off"></label>
-      <label class="sel"><span>Urutkan</span><select id="urut">
-        <option value="nilai">Nilai tertinggi</option>
-        <option value="rendah">Nilai terendah</option>
-        <option value="naik">Kenaikan terbesar</option>
-        <option value="potensi">Paling menentukan Pemprov</option>
-        <option value="persen">% realisasi tertinggi</option>
-        <option value="rup">RUP terbesar</option>
-        <option value="belum">Paket belum terealisasi terbanyak</option>
-      </select></label>
-    </div>
-    <p class="sub" id="t-info"></p>
-    <div class="scroll"><table class="t stack" id="tabel">
-      <thead><tr><th class="n">#</th><th>Perangkat daerah</th><th class="n">Nilai /30</th><th class="n">Naik</th><th class="n">Realisasi</th><th class="n">% dari RUP</th><th class="n">Potensi Pemprov</th><th class="n">Paket belum</th></tr></thead>
-      <tbody></tbody>
-    </table></div>
-  </div>
-</section>
-
 <section class="band alt" id="detail" hidden>
   <div class="wrap">
     <div class="d-head"><div><p class="kicker">Rincian perangkat daerah</p><h2 id="d-nama"></h2></div>
-      <button type="button" class="btn" id="d-tutup">Kembali ke daftar</button></div>
+      <div class="d-act"><a class="btn" id="d-lompat" href="#pk" data-lompat>Lihat daftar paket ↓</a><button type="button" class="btn" id="d-tutup">Kembali ke daftar</button></div></div>
     <p class="lede" id="d-lede"></p>
     <div class="kpis" id="d-kpis"></div>
     <div class="two">
@@ -115,6 +92,32 @@
     </div>
   </div>
 </section>
+
+<section class="band" id="daftar">
+  <div class="wrap">
+    <h2>Capaian per perangkat daerah</h2>
+    <div class="ctl">
+      <label class="srch"><span class="vh">Cari perangkat daerah</span><input id="q" type="search" placeholder="Cari OPD, mis. Dinas Kesehatan" autocomplete="off"></label>
+      <label class="sel"><span>Urutkan</span><select id="urut">
+        <option value="nilai">Nilai tertinggi</option>
+        <option value="rendah">Nilai terendah</option>
+        <option value="naik">Kenaikan terbesar</option>
+        <option value="potensi">Paling menentukan Pemprov</option>
+        <option value="persen">% realisasi tertinggi</option>
+        <option value="rup">RUP terbesar</option>
+        <option value="belum">Paket belum terealisasi terbanyak</option>
+      </select></label>
+    </div>
+    <p class="sub" id="t-info"></p>
+    <p class="hint">Ketuk nama perangkat daerah untuk membuka <b>daftar paket RUP</b>-nya: mana yang belum terealisasi, sedang berjalan, atau tuntas.</p>
+    <div class="scroll"><table class="t stack" id="tabel">
+      <thead><tr><th class="n">#</th><th>Perangkat daerah</th><th class="n">Nilai /30</th><th class="n">Naik</th><th class="n">Realisasi</th><th class="n">% dari RUP</th><th class="n">Potensi Pemprov</th><th class="n">Paket belum</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </div>
+</section>
+
+
 
 <footer class="band foot">
   <div class="wrap">

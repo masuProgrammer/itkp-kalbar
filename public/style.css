@@ -143,3 +143,8 @@ table.t{width:100%;border-collapse:collapse;font-size:15px}
 #pk-tabel td:nth-child(5)::before{content:"Pagu"}#pk-tabel td:nth-child(6)::before{content:"Realisasi"}#pk-tabel td:nth-child(7)::before{content:"Sisa"}
 #pk-tabel td.empty{grid-column:1/-1}
 .gerak{display:inline;margin-left:8px}}
+.hint{font-size:14px;margin:-8px 0 12px;padding:8px 12px;border-radius:8px;background:var(--alt);max-width:70ch}
+a.opd{color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+a.opd:hover{text-decoration-color:var(--ink)}
+.d-act{display:flex;flex-wrap:wrap;gap:8px}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}

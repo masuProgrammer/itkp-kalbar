@@ -66,6 +66,11 @@ jobs:
           git add -A data public/data
           git diff --cached --quiet || git commit -m "Data ITKP $(TZ=Asia/Jakarta date +'%Y-%m-%d %H:%M') WIB"
           git push || echo "Push dilewati"
+      - name: Stempel versi berkas (cegah cache lama di browser)
+        run: |
+          V=${GITHUB_SHA::7}-$(date +%s)
+          sed -i "s#app.js\"#app.js?v=$V\"#; s#style.css\"#style.css?v=$V\"#" public/index.html
+          grep -o 'app.js?v=[^"]*' public/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: public }

@@ -100,7 +100,7 @@ function tabel() {
   const rows = D.opd.filter((o) => !q || o.nama.toLowerCase().includes(q)).sort(f);
   $('#t-info').textContent = rows.length + ' dari ' + D.opd.length + ' perangkat daerah. Ketuk satu baris untuk melihat rinciannya.';
   $('#tabel tbody').innerHTML = rows.map((o, i) => `<tr tabindex="0" data-opd="${esc(slug(o.nama))}">
-    <td class="n">${i + 1}</td><td>${esc(o.nama)}</td>
+    <td class="n">${i + 1}</td><td><a class="opd" href="#opd-${esc(slug(o.nama))}">${esc(o.nama)}</a>${o.paket ? `<span class="kode"> · ${esc(nf(0).format(o.paket.n))} paket</span>` : ''}</td>
     <td class="n"><span class="mini"><i><b style="width:${(o.nilai || 0) / 30 * 100}%"></b></i><strong>${esc(dec(o.nilai))}</strong></span></td>
     <td class="n ${o.naik > 0 ? 'ok' : ''}">${esc(o.naik ? sdec(o.naik) : '0')}</td>
     <td class="n">${esc(rp(o.realisasi))}</td><td class="n">${esc(pct(o.persen))}</td>
@@ -148,6 +148,7 @@ function detail(o) {
   sec.hidden = false;
   const pk = D.pemprov.komponen, m = D.meta;
   $('#d-nama').textContent = o.nama;
+  $('#d-lompat').hidden = !o.paket;
   const beda = o.nilai == null || D.pemprov.nilai == null ? '' : o.nilai > D.pemprov.nilai ? 'di atas' : o.nilai < D.pemprov.nilai ? 'di bawah' : 'sama dengan';
   $('#d-lede').textContent = `Nilai simulasi ${o.nama} kini ${dec(o.nilai)} dari 30, ${beda} nilai Pemprov ${dec(D.pemprov.nilai)}. ` +
     (o.potensi > 0 ? `Bila seluruh RUP-nya terealisasi, nilai Pemprov naik ${dec(o.potensi)} poin.` : `Sisa RUP yang belum terealisasi ${rp(o.sisa.total)}.`);
@@ -232,7 +233,7 @@ function route() {
   const h = decodeURIComponent((location.hash || '').slice(1));
   const o = h.startsWith('opd-') ? D.opd.find((x) => slug(x.nama) === h.slice(4)) : null;
   detail(o || null);
-  if (o) $('#detail').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+  if (o) $('#detail').scrollIntoView({block: 'start'});
 }
 const buka = (s) => { location.hash = 'opd-' + s; };
 
@@ -250,6 +251,7 @@ fetch('data/dashboard.json', {cache: 'no-store'}).then((r) => { if (!r.ok) throw
   $('#pk-q').addEventListener('input', () => { PK.page = 0; paket(); });
   $('#pk-urut').addEventListener('change', () => { PK.page = 0; paket(); });
   $('#pk-pager').addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (b) { PK.page += +b.dataset.p; paket(); $('#pk').scrollIntoView(); } });
+  $('#d-lompat').addEventListener('click', (e) => { e.preventDefault(); $('#pk').scrollIntoView(); });
   $('#pk-csv').addEventListener('click', () => { if (PK.rows.length) csv(); });
   const ro = new ResizeObserver(() => grafik());
   ro.observe($('#ch-tren')); ro.observe($('#ch-opd'));
