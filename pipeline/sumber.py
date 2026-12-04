@@ -63,53 +63,73 @@ def _kunci(obj, depth=0):
     return type(obj).__name__
 
 
-def probe(paths):
+def _parquet_info(konten):
+    import pyarrow.parquet as pq
+    t = pq.read_table(io.BytesIO(konten))
+    print(f"  parquet: {t.num_rows:,} baris · {t.num_columns} kolom")
+    print("  kolom:", ", ".join(f"{f.name}:{f.type}" for f in t.schema)[:3000])
+    df = t.slice(0, min(t.num_rows, 200000)).to_pylist()
+    for c in t.column_names:
+        lc = c.lower()
+        if any(k in lc for k in ("klpd", "tahun", "status", "metode", "jenis", "sumber", "tahap")) or lc in ("nama_satker",):
+            nilai = sorted({str(r.get(c)) for r in df})
+            print(f"  · {c}: {len(nilai)} nilai, contoh {nilai[:8]}")
+
+
+def probe(paths, maks=60):
+    """Telusuri folder file-browser mulai dari paths (hanya turun ke subfolder), cetak struktur.
+    Berkas .parquet dibaca skemanya; isi baris tidak dicetak kecuali nilai unik kolom kategori."""
+    from urllib.parse import urljoin, urlparse
     s, base = sesi(), dasar()
     print(f"# Probe {base}  (auth: {'ya' if s.auth else 'TIDAK ADA'})")
-    antre, sudah = list(paths) or ["/"], set()
-    while antre and len(sudah) < 25:
+    akar = [p if p.endswith("/") or "." in p.rsplit("/", 1)[-1] else p + "/" for p in (paths or ["/"])]
+    antre, sudah = list(akar), set()
+    while antre and len(sudah) < maks:
         p = antre.pop(0)
         if p in sudah:
             continue
         sudah.add(p)
-        url = p if p.startswith("http") else base + p
+        url = base + p
         try:
-            r = s.get(url, timeout=40)
+            r = s.get(url, timeout=120)
         except Exception as e:  # noqa: BLE001
             print(f"\n## {p}\n  GAGAL: {e}")
             continue
         ct = r.headers.get("content-type", "")
         print(f"\n## {p}\n  status {r.status_code} · {ct} · {len(r.content):,} byte")
+        if r.status_code != 200:
+            continue
+        if p.endswith(".parquet"):
+            try:
+                _parquet_info(r.content)
+            except Exception as e:  # noqa: BLE001
+                print("  gagal baca parquet:", e)
+            continue
         if "json" in ct:
             try:
                 print("  struktur JSON:", json.dumps(_kunci(r.json()), ensure_ascii=False)[:1500])
             except ValueError:
                 pass
-        elif "csv" in ct or p.endswith(".csv"):
-            print("  kolom CSV:", r.text.splitlines()[0][:600] if r.text else "-")
-        elif "html" in ct:
-            html = r.content.decode("utf-8", "replace")
-            h = _Links()
-            h.feed(html)
-            judul = re.search(r"<title>(.*?)</title>", html, re.S | re.I)
-            print("  judul:", judul.group(1).strip() if judul else "-")
-            print("  header tabel:", h.th[:40])
-            print("  form:", h.forms[:10], " script:", sorted(h.scripts)[:15])
-            api = sorted(set(re.findall(r"""["']((?:/|\./)?(?:api|data|json|export|download)[^"'\s]*)["']""", html)))
-            print("  kemungkinan endpoint:", api[:30])
-            from urllib.parse import urljoin, urlparse
-            teks = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"(?is)<(script|style).*?</\1>", "", html))).strip()
-            print("  teks halaman (awal):", teks[:900])
-            dalam = []
-            for l in sorted(h.links):
-                u = urljoin(url if url.endswith("/") or "." in url.rsplit("/", 1)[-1] else url + "/", l)
-                if urlparse(u).netloc == urlparse(base).netloc and not l.startswith(("#", "?", "mailto:")):
-                    dalam.append(urlparse(u).path or "/")
-            dalam = sorted(set(dalam))
-            print(f"  tautan internal ({len(dalam)}):", dalam[:80])
-            for l in dalam:
-                if len(antre) < 40 and l.count("/") <= 4:
-                    antre.append(l)
+            continue
+        if "html" not in ct:
+            continue
+        html = r.content.decode("utf-8", "replace")
+        h = _Links()
+        h.feed(html)
+        teks = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"(?is)<(script|style).*?</\\1>", "", html))).strip()
+        teks = teks.replace("&mdash;", "-")
+        m = re.search(r"Modified(?: Up)? (.*?) Served with", teks)
+        print("  isi:", (m.group(1) if m else teks)[:2500])
+        anak = []
+        for l in sorted(h.links):
+            u = urlparse(urljoin(url, l)).path
+            if u != p and u.startswith(p) and any(u.startswith(a) for a in akar):
+                anak.append(u)
+        pq = [u for u in anak if u.endswith(".parquet")]
+        # ambil folder + parquet; untuk folder berisi banyak parquet, cukup satu (terbaru menurut nama)
+        for u in [u for u in anak if u.endswith("/")] + sorted(pq)[-1:]:
+            if u.count("/") - min(a.count("/") for a in akar) <= 3:
+                antre.append(u)
 
 
 # ---------- mode data ----------
