@@ -33,4 +33,5 @@ python -m http.server -d public 8000                  # buka http://localhost:80
 - Nilai per OPD adalah **simulasi**, bukan nilai resmi LKPP.
 - Jalur realisasi dikenali dari kata kunci (tender, katalog, toko daring, pengadaan langsung, penunjukan langsung, pencatatan, swakelola). Jalur yang tidak dikenali dicetak sebagai peringatan di log.
 - Nama OPD yang berbeda ejaan, atau UPT yang perlu digabung ke induknya, disatukan lewat `alias_opd` di `sumber.yml`.
+- Daftar paket per OPD ada di `public/data/paket/<opd>.json`. Status: Belum terealisasi, Sedang berjalan (e-Purchasing < 90% pagu atau swakelola berlangsung), Tuntas. Realisasi tiap paket pada run pertama disimpan di `data/paket_awal.json` sebagai titik awal penanda "bergerak".
 - Bila penarikan gagal, halaman tetap menampilkan data terakhir dengan tanda peringatan.

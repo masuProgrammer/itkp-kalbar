@@ -72,11 +72,12 @@
         <option value="potensi">Paling menentukan Pemprov</option>
         <option value="persen">% realisasi tertinggi</option>
         <option value="rup">RUP terbesar</option>
+        <option value="belum">Paket belum terealisasi terbanyak</option>
       </select></label>
     </div>
     <p class="sub" id="t-info"></p>
     <div class="scroll"><table class="t stack" id="tabel">
-      <thead><tr><th class="n">#</th><th>Perangkat daerah</th><th class="n">Nilai /30</th><th class="n">Naik</th><th class="n">Realisasi</th><th class="n">% dari RUP</th><th class="n">Potensi Pemprov</th></tr></thead>
+      <thead><tr><th class="n">#</th><th>Perangkat daerah</th><th class="n">Nilai /30</th><th class="n">Naik</th><th class="n">Realisasi</th><th class="n">% dari RUP</th><th class="n">Potensi Pemprov</th><th class="n">Paket belum</th></tr></thead>
       <tbody></tbody>
     </table></div>
   </div>
@@ -94,6 +95,23 @@
         <ul class="todo" id="d-todo"></ul></div>
       <div><h3>Realisasi per jalur</h3><div id="d-jalur" class="bars"></div>
         <h3>Nilai OPD per hari</h3><div class="fig sm" id="ch-opd" role="img" aria-label="Grafik nilai OPD per hari"><svg></svg></div></div>
+    </div>
+    <div id="pk" class="pk">
+      <h3>Daftar paket RUP</h3>
+      <p class="sub">Status dibaca dari realisasi yang terhubung ke kode RUP. <b>Belum terealisasi</b>: belum ada kontrak/pesanan/pencatatan. <b>Sedang berjalan</b>: e-Purchasing di bawah 90% pagu atau swakelola masih berlangsung. <b>Tuntas</b>: kontrak tercatat (selisih pagu dan kontrak tender/PL adalah efisiensi, bukan sisa).</p>
+      <div class="chips" id="pk-chips" role="tablist" aria-label="Saring status paket"></div>
+      <div class="ctl">
+        <label class="srch"><span class="vh">Cari paket</span><input id="pk-q" type="search" placeholder="Cari nama paket atau kode RUP" autocomplete="off"></label>
+        <label class="sel"><span>Urutkan</span><select id="pk-urut">
+          <option value="sisa">Sisa terbesar</option><option value="pagu">Pagu terbesar</option>
+          <option value="naik">Baru bergerak</option><option value="nama">Nama A–Z</option></select></label>
+        <button type="button" class="btn" id="pk-csv">Unduh CSV</button>
+      </div>
+      <p class="sub" id="pk-info"></p>
+      <div class="scroll"><table class="t" id="pk-tabel">
+        <thead><tr><th>Status</th><th>Kode RUP</th><th>Nama paket</th><th>Metode</th><th class="n">Pagu</th><th class="n">Realisasi</th><th class="n">Sisa</th></tr></thead>
+        <tbody></tbody></table></div>
+      <div class="pager" id="pk-pager"></div>
     </div>
   </div>
 </section>

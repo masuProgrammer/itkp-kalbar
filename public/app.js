@@ -95,7 +95,8 @@ function tabel() {
   const q = $('#q').value.trim().toLowerCase(), u = $('#urut').value;
   const f = {nilai: (a, b) => (b.nilai ?? -1) - (a.nilai ?? -1), rendah: (a, b) => (a.nilai ?? 99) - (b.nilai ?? 99),
     naik: (a, b) => (b.naik ?? -99) - (a.naik ?? -99), potensi: (a, b) => b.potensi - a.potensi || b.sisa.total - a.sisa.total,
-    persen: (a, b) => (b.persen ?? -1) - (a.persen ?? -1), rup: (a, b) => b.rup - a.rup}[u];
+    persen: (a, b) => (b.persen ?? -1) - (a.persen ?? -1), rup: (a, b) => b.rup - a.rup,
+    belum: (a, b) => (b.paket?.belum ?? -1) - (a.paket?.belum ?? -1)}[u];
   const rows = D.opd.filter((o) => !q || o.nama.toLowerCase().includes(q)).sort(f);
   $('#t-info').textContent = rows.length + ' dari ' + D.opd.length + ' perangkat daerah. Ketuk satu baris untuk melihat rinciannya.';
   $('#tabel tbody').innerHTML = rows.map((o, i) => `<tr tabindex="0" data-opd="${esc(slug(o.nama))}">
@@ -103,8 +104,9 @@ function tabel() {
     <td class="n"><span class="mini"><i><b style="width:${(o.nilai || 0) / 30 * 100}%"></b></i><strong>${esc(dec(o.nilai))}</strong></span></td>
     <td class="n ${o.naik > 0 ? 'ok' : ''}">${esc(o.naik ? sdec(o.naik) : '0')}</td>
     <td class="n">${esc(rp(o.realisasi))}</td><td class="n">${esc(pct(o.persen))}</td>
-    <td class="n">${o.potensi > 0 ? '+' + esc(dec(o.potensi)) : '–'}</td></tr>`).join('')
-    || '<tr><td colspan="7" class="empty">Tidak ada perangkat daerah yang cocok.</td></tr>';
+    <td class="n">${o.potensi > 0 ? '+' + esc(dec(o.potensi)) : '–'}</td>
+    <td class="n ${o.paket?.belum ? 'bad' : ''}">${o.paket ? esc(nf(0).format(o.paket.belum)) + ' <span class="kode">/ ' + esc(nf(0).format(o.paket.n)) + '</span>' : '–'}</td></tr>`).join('')
+    || '<tr><td colspan="8" class="empty">Tidak ada perangkat daerah yang cocok.</td></tr>';
 }
 
 function line(svg, pts, target) {
@@ -154,7 +156,8 @@ function detail(o) {
     ['Realisasi', rp(o.realisasi), pct(o.persen) + ' dari RUP ' + rp(o.rup)],
     ['Tambahan sejak ' + tgl(m.baseline, false), rp(o.tambah), 'Kontrak dan serah terima baru'],
     ['Komponen optimal', o.optimal + ' dari ' + o.dinilai, o.belum.length ? 'Belum: ' + o.belum.join(', ') : 'Semua optimal'],
-  ].map(([l, v, s]) => `<div class="kpi"><div class="l">${esc(l)}</div><div class="v">${esc(v)}</div><div class="s">${esc(s)}</div></div>`).join('');
+  ].concat(o.paket ? [['Paket belum terealisasi', nf(0).format(o.paket.belum) + ' dari ' + nf(0).format(o.paket.n),
+    nf(0).format(o.paket.sebagian) + ' berjalan · ' + nf(0).format(o.paket.tuntas) + ' tuntas · sisa ' + rp(o.paket.sisa_paket)]] : []).map(([l, v, s]) => `<div class="kpi"><div class="l">${esc(l)}</div><div class="v">${esc(v)}</div><div class="s">${esc(s)}</div></div>`).join('');
   $('#d-komp tbody').innerHTML = o.komponen.map((k, i) => `<tr><td>${esc(k.kode)}. ${esc(m.label_komponen[k.kode])}</td>
     <td class="n">${esc(pct(k.capaian))}</td><td class="n ${k.berlaku && k.nilai === k.maks ? 'ok' : ''}">${k.berlaku ? esc(dec(k.nilai)) : '–'}</td>
     <td class="n">${esc(dec(pk[i].nilai))}</td><td class="n">${esc(dec(k.maks))}</td></tr>`).join('');
@@ -164,6 +167,65 @@ function detail(o) {
   $('#d-todo').innerHTML = todo.length ? todo.join('') : '<li class="ok">Semua komponen yang dinilai sudah optimal.</li>';
   bars($('#d-jalur'), o.jalur, o.jalur_awal);
   grafik();
+  muatPaket(o);
+}
+
+// ---------- daftar paket per OPD ----------
+const PK = {o: null, rows: [], f: 'B', page: 0, per: 25, cache: new Map()};
+const STL = {B: 'Belum terealisasi', S: 'Sedang berjalan', T: 'Tuntas', G: 'Bergerak sejak '};
+function muatPaket(o) {
+  PK.o = o; PK.rows = []; PK.page = 0; $('#pk-q').value = '';
+  const box = $('#pk');
+  if (!o.paket) { box.hidden = true; return; }
+  box.hidden = false;
+  $('#pk-info').textContent = 'Memuat daftar paket…';
+  $('#pk-tabel tbody').innerHTML = '';
+  const go = (j) => {
+    if (PK.o !== o) return;
+    PK.rows = j.baris.map((b) => Object.fromEntries(j.kolom.map((k, i) => [k, b[i]])));
+    PK.f = PK.rows.some((r) => r.status === 'B') ? 'B' : 'semua';
+    paket();
+  };
+  if (PK.cache.has(o.paket.berkas)) return go(PK.cache.get(o.paket.berkas));
+  fetch('data/paket/' + encodeURIComponent(o.paket.berkas) + '.json', {cache: 'no-store'})
+    .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then((j) => { PK.cache.set(o.paket.berkas, j); go(j); })
+    .catch((e) => { $('#pk-info').textContent = 'Daftar paket gagal dimuat (' + e.message + ').'; });
+}
+function pkSaring() {
+  const q = $('#pk-q').value.trim().toLowerCase(), u = $('#pk-urut').value;
+  let r = PK.rows.filter((x) => PK.f === 'semua' || (PK.f === 'G' ? x.naik > 0 : x.status === PK.f));
+  if (q) r = r.filter((x) => x.nama.toLowerCase().includes(q) || String(x.kode).includes(q));
+  const f = {sisa: (a, b) => b.sisa - a.sisa || b.pagu - a.pagu, pagu: (a, b) => b.pagu - a.pagu,
+    naik: (a, b) => b.naik - a.naik || b.sisa - a.sisa, nama: (a, b) => a.nama.localeCompare(b.nama, 'id')}[u];
+  return r.sort(f);
+}
+function paket() {
+  const n = {semua: PK.rows.length, B: 0, S: 0, T: 0, G: 0};
+  for (const x of PK.rows) { n[x.status]++; if (x.naik > 0) n.G++; }
+  const lab = {semua: 'Semua', B: STL.B, S: STL.S, T: STL.T, G: STL.G + tgl(D.meta.paket_awal || D.meta.baseline, false)};
+  $('#pk-chips').innerHTML = ['B', 'S', 'T', 'G', 'semua'].map((k) => `<button type="button" role="tab" class="chip" data-f="${k}" aria-selected="${PK.f === k}">${k !== 'semua' ? `<i class="dot ${k}"></i>` : ''}${esc(lab[k])} <b>${esc(nf(0).format(n[k]))}</b></button>`).join('');
+  const r = pkSaring(), pages = Math.max(1, Math.ceil(r.length / PK.per));
+  PK.page = Math.min(PK.page, pages - 1);
+  const sisa = r.reduce((t, x) => t + x.sisa, 0), pagu = r.reduce((t, x) => t + x.pagu, 0);
+  $('#pk-info').textContent = nf(0).format(r.length) + ' paket · pagu ' + rp(pagu) + (sisa ? ' · sisa belum terealisasi ' + rp(sisa) : '');
+  $('#pk-tabel tbody').innerHTML = r.slice(PK.page * PK.per, (PK.page + 1) * PK.per).map((x) => `<tr>
+    <td><span class="bdg ${esc(x.status)}"><i class="dot ${esc(x.status)}"></i>${esc(STL[x.status])}</span>${x.naik > 0 ? `<span class="gerak">▲ ${esc(rp(x.naik))} sejak ${esc(tgl(D.meta.paket_awal || D.meta.baseline, false))}</span>` : ''}</td>
+    <td class="kode">${esc(x.kode)}</td><td>${esc(x.nama)}${x.ket ? ` <span class="kode">· ${esc(x.ket)}</span>` : ''}</td><td>${esc(x.metode)}</td>
+    <td class="n">${esc(rp(x.pagu))}</td><td class="n">${x.realisasi ? esc(rp(x.realisasi)) : '–'}</td><td class="n ${x.sisa ? 'bad' : ''}">${x.sisa ? esc(rp(x.sisa)) : '–'}</td></tr>`).join('')
+    || '<tr><td colspan="7" class="empty">Tidak ada paket untuk saringan ini.</td></tr>';
+  $('#pk-pager').innerHTML = pages > 1 ? `<button type="button" class="btn" data-p="-1" ${PK.page ? '' : 'disabled'} aria-label="Halaman sebelumnya">‹</button>
+    <span>Halaman ${PK.page + 1} dari ${pages}</span><button type="button" class="btn" data-p="1" ${PK.page < pages - 1 ? '' : 'disabled'} aria-label="Halaman berikutnya">›</button>` : '';
+}
+function csv() {
+  const r = pkSaring(), q = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const isi = [['Status', 'Kode RUP', 'Nama paket', 'Metode', 'Pagu', 'Realisasi', 'Sisa', 'Bertambah sejak awal pemantauan', 'Keterangan']]
+    .concat(r.map((x) => [STL[x.status], x.kode, x.nama, x.metode, x.pagu, x.realisasi, x.sisa, x.naik, x.ket]))
+    .map((b) => b.map(q).join(';')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + isi], {type: 'text/csv;charset=utf-8'}));
+  a.download = 'paket-' + PK.o.paket.berkas + '-' + D.meta.tanggal + (PK.f !== 'semua' ? '-' + {B: 'belum', S: 'berjalan', T: 'tuntas', G: 'bergerak'}[PK.f] : '') + '.csv';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
 function route() {
@@ -184,6 +246,11 @@ fetch('data/dashboard.json', {cache: 'no-store'}).then((r) => { if (!r.ok) throw
   $('#penentu').addEventListener('click', (e) => { const b = e.target.closest('button[data-opd]'); if (b) buka(b.dataset.opd); });
   $('#d-tutup').addEventListener('click', () => { history.replaceState(null, '', location.pathname); detail(null); $('#daftar').scrollIntoView(); });
   window.addEventListener('hashchange', route);
+  $('#pk-chips').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (b) { PK.f = b.dataset.f; PK.page = 0; paket(); } });
+  $('#pk-q').addEventListener('input', () => { PK.page = 0; paket(); });
+  $('#pk-urut').addEventListener('change', () => { PK.page = 0; paket(); });
+  $('#pk-pager').addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (b) { PK.page += +b.dataset.p; paket(); $('#pk').scrollIntoView(); } });
+  $('#pk-csv').addEventListener('click', () => { if (PK.rows.length) csv(); });
   const ro = new ResizeObserver(() => grafik());
   ro.observe($('#ch-tren')); ro.observe($('#ch-opd'));
   route(); grafik();

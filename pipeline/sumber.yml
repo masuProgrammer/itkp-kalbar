@@ -19,6 +19,8 @@ rup:
     pagu: pagu
     metode: metode_pengadaan
     jenis: jenis_pengadaan   # berisi "Penyedia" / "Swakelola"; kosongkan bila tidak ada
+    kode_rup: kode_rup       # untuk daftar paket per OPD
+    nama_paket: nama_paket
 
 realisasi:
   path: ""
@@ -29,6 +31,7 @@ realisasi:
     nilai: nilai_realisasi
     jalur: sumber_transaksi  # tender / katalog / toko daring / PL / PenL / pencatatan ...
     status: status           # kosongkan bila semua baris dihitung
+    kode_rup: kode_rup       # menghubungkan realisasi ke paket RUP
   status_dihitung: [kontrak, serah terima, selesai, berlangsung]
 
 # Penyamaan nama OPD (UPT digabung ke induk, singkatan, salah ketik).

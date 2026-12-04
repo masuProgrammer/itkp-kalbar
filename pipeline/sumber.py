@@ -197,17 +197,27 @@ def kelas_jalur(j):
 
 
 def ringkas(cfg):
-    """Kembalikan {nama_opd: {kolom NUM: rupiah}} dari sumber nyata."""
+    """Kembalikan (agregat, paket).
+    agregat: {nama_opd: {kolom NUM: rupiah}}
+    paket:   daftar paket RUP dengan realisasi yang terhubung lewat kode RUP."""
     alias = {k.lower(): v for k, v in (cfg.get("alias_opd") or {}).items()}
     out = defaultdict(lambda: {k: 0.0 for k in NUM})
+    paket = {}
 
     kr = cfg["rup"]["kolom"]
-    for b in ambil(cfg["rup"]):
-        o = out[nama_opd(b.get(kr["opd"]), alias)]
+    for i, b in enumerate(ambil(cfg["rup"])):
+        opd = nama_opd(b.get(kr["opd"]), alias)
+        o = out[opd]
         pagu = angka(b.get(kr["pagu"]))
         jenis = str(b.get(kr.get("jenis") or "", "") or "").lower()
-        k = kelas_metode(b.get(kr["metode"]))
+        metode = str(b.get(kr["metode"]) or "")
+        k = kelas_metode(metode)
         swa = "swakelola" in jenis or k == "swa"
+        kode = str(b.get(kr.get("kode_rup") or "", "") or "").strip() or f"tanpa-kode-{i}"
+        paket[kode] = {"k": kode, "n": str(b.get(kr.get("nama_paket") or "", "") or "(tanpa nama)").strip(),
+                       "o": opd, "m": metode or ("Swakelola" if swa else "-"), "c": "swa" if swa else k,
+                       "e": any(x in metode.lower() for x in ("purchasing", "katalog", "toko")),
+                       "p": pagu, "r": 0.0, "st": ""}
         o["rup_total"] += pagu
         if swa:
             o["rup_swa"] += pagu
@@ -224,15 +234,20 @@ def ringkas(cfg):
     dihitung = [s.lower() for s in cfg["realisasi"].get("status_dihitung") or []]
     tak_kenal = defaultdict(int)
     for b in ambil(cfg["realisasi"]):
-        if ks.get("status") and dihitung:
-            st = str(b.get(ks["status"]) or "").lower()
-            if not any(d in st for d in dihitung):
-                continue
+        st = str(b.get(ks.get("status") or "", "") or "")
+        if ks.get("status") and dihitung and not any(d in st.lower() for d in dihitung):
+            continue
         kol = kelas_jalur(b.get(ks["jalur"]))
         if not kol:
             tak_kenal[str(b.get(ks["jalur"]))] += 1
             continue
-        out[nama_opd(b.get(ks["opd"]), alias)][kol] += angka(b.get(ks["nilai"]))
+        nilai = angka(b.get(ks["nilai"]))
+        out[nama_opd(b.get(ks["opd"]), alias)][kol] += nilai
+        kode = str(b.get(ks.get("kode_rup") or "", "") or "").strip()
+        if kode in paket:
+            paket[kode]["r"] += nilai
+            if st:
+                paket[kode]["st"] = st
     if tak_kenal:
         print("Peringatan: jalur realisasi tak dikenali:", dict(tak_kenal), file=sys.stderr)
-    return dict(out)
+    return dict(out), list(paket.values())

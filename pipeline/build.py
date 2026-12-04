@@ -14,11 +14,14 @@ import yaml
 
 import itkp
 import demo
+import paket as pkt
 import sumber
 
 AKAR = Path(__file__).resolve().parent.parent
 RIWAYAT = AKAR / "data" / "riwayat.json"
 KELUAR = AKAR / "public" / "data" / "dashboard.json"
+PAKET_DIR = AKAR / "public" / "data" / "paket"
+PAKET_AWAL = AKAR / "data" / "paket_awal.json"
 WIB = timezone(timedelta(hours=7))
 
 
@@ -38,7 +41,7 @@ def r1(v):
     return None if v is None else round(v, 4)
 
 
-def susun(riw, cfg, meta):
+def susun(riw, cfg, meta, ring_paket=None):
     tgl = sorted(riw)
     akhir = riw[tgl[-1]]
     base_tgl = cfg.get("baseline") if cfg.get("baseline") in riw else tgl[0]
@@ -67,6 +70,7 @@ def susun(riw, cfg, meta):
             "jalur_awal": {k: round(b[k]) for k, _ in itkp.JALUR},
             "sisa": {k: round(v) for k, v in itkp.sisa_rup(x).items()},
             "potensi": itkp.potensi(pem, x),
+            "paket": (ring_paket or {}).get(nama),
         })
     opd.sort(key=lambda o: (-(o["nilai"] or -1), -o["realisasi"]))
 
@@ -115,15 +119,22 @@ def main():
     siap = bool(cfg["rup"].get("path") and cfg["realisasi"].get("path"))
     meta = {"diperbarui": sekarang.isoformat(timespec="minutes"), "status": "ok"}
 
+    paket, awal = None, {}
     if a.demo or not siap:
-        riw = demo.riwayat(cfg.get("baseline", "2026-12-01"), sekarang.date())
+        riw, paket, awal = demo.riwayat(cfg.get("baseline", "2026-12-01"), sekarang.date())
         meta.update(mode="contoh", sumber="Data contoh acak (sumber nyata belum dikonfigurasi)")
     else:
         riw = baca(RIWAYAT, {})
         meta.update(mode="langsung", sumber="data.pbj.my.id (RUP dan realisasi INAPROC)")
         try:
-            riw[hari_ini] = sumber.ringkas(cfg)
+            riw[hari_ini], paket = sumber.ringkas(cfg)
             tulis(RIWAYAT, riw)
+            simpan = baca(PAKET_AWAL, None)
+            if not simpan:  # realisasi tiap paket saat pertama kali tercatat = titik awal pemantauan
+                simpan = {"tanggal": hari_ini, "r": {p["k"]: round(p["r"]) for p in paket}}
+                tulis(PAKET_AWAL, simpan)
+            awal = simpan["r"]
+            meta["paket_awal"] = simpan["tanggal"]
         except Exception as e:  # noqa: BLE001
             print(f"Gagal menarik data: {e}", file=sys.stderr)
             if not riw:
@@ -136,7 +147,9 @@ def main():
                 return
             meta["status"] = "gagal"
 
-    tulis(KELUAR, susun(riw, cfg, meta))
+    ring_paket = pkt.tulis_per_opd(paket, awal, PAKET_DIR) if paket else None
+    meta.setdefault("paket_awal", cfg.get("baseline"))
+    tulis(KELUAR, susun(riw, cfg, meta, ring_paket))
     print(f"OK {meta['mode']}: {KELUAR.relative_to(AKAR)} · {len(riw)} hari")
 
 
