@@ -65,6 +65,8 @@ def ringkas(cfg):
         return n
 
     satker = {}       # kd_satker -> nama OPD
+    semua_rup = {}    # kd_rup -> status (termasuk yang tidak aktif/draf), untuk diagnosis
+    contoh_lepas = defaultdict(list)
     paket = {}        # kd_rup -> paket
     out = defaultdict(lambda: {k: 0.0 for k in NUM})
     lepas = Counter()
@@ -75,6 +77,7 @@ def ringkas(cfg):
             and v(r, "status_umumkan_rup") in ("Terumumkan", "")
 
     for r in baca(s, "rup", klpd, "RUP-Paket-Penyedia", th):
+        semua_rup[v(r, "kd_rup")] = "penyedia:" + v(r, "status_umumkan_rup") + ("/hapus" if v(r, "status_delete_rup") == "true" else "") + ("/nonaktif" if v(r, "status_aktif_rup") == "false" else "")
         if not aktif(r):
             continue
         kode, ks = v(r, "kd_rup"), v(r, "kd_satker")
@@ -85,6 +88,7 @@ def ringkas(cfg):
                        "c": "lain" if metode in ("Dikecualikan", "-") else kelas_metode(metode),
                        "e": "purchasing" in metode.lower(), "p": angka(r.get("pagu")), "r": 0.0, "st": "", "ket": ""}
     for r in baca(s, "rup", klpd, "RUP-Paket-Swakelola", th):
+        semua_rup[v(r, "kd_rup")] = "swakelola:" + v(r, "status_umumkan_rup")
         if not aktif(r):
             continue
         kode, ks = v(r, "kd_rup"), v(r, "kd_satker")
@@ -119,6 +123,8 @@ def ringkas(cfg):
                 pk["ket"] = ket
         else:
             lepas[jalur] += nilai
+            alasan = semua_rup.get(kode, "tidak ada di RUP 2026" if kode else "tanpa kode RUP")
+            contoh_lepas[(jalur, alasan)].append(nilai)
 
     def proses(kode, ket):
         pk = paket.get(kode)
@@ -187,6 +193,10 @@ def ringkas(cfg):
         print("  e-Katalog tidak dihitung (status):", dict(abaikan), file=sys.stderr)
     if lepas:
         print("  realisasi tanpa kode RUP yang cocok (Rp):", {k: round(x) for k, x in lepas.items()}, file=sys.stderr)
+        for (j, a), xs in sorted(contoh_lepas.items(), key=lambda kv: -sum(kv[1])):
+            print(f"    {j:10} {a:40} {len(xs):5} transaksi  Rp{sum(xs):,.0f}", file=sys.stderr)
+        st = Counter(semua_rup.values())
+        print("  status RUP:", dict(st.most_common(15)), file=sys.stderr)
     for p in paket.values():
         if p["r"] > 0 and "belum tercatat" in p["ket"]:
             p["ket"] = ""
