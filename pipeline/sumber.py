@@ -98,7 +98,7 @@ def probe(paths):
             api = sorted(set(re.findall(r"""["']((?:/|\./)?(?:api|data|json|export|download)[^"'\s]*)["']""", html)))
             print("  kemungkinan endpoint:", api[:30])
             from urllib.parse import urljoin, urlparse
-            teks = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"(?is)<(script|style).*?</\1>", "", r.text))).strip()
+            teks = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"(?is)<(script|style).*?</\1>", "", html))).strip()
             print("  teks halaman (awal):", teks[:900])
             dalam = []
             for l in sorted(h.links):
