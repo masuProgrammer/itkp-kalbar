@@ -88,19 +88,28 @@ def probe(paths):
         elif "csv" in ct or p.endswith(".csv"):
             print("  kolom CSV:", r.text.splitlines()[0][:600] if r.text else "-")
         elif "html" in ct:
+            html = r.content.decode("utf-8", "replace")
             h = _Links()
-            h.feed(r.text)
-            judul = re.search(r"<title>(.*?)</title>", r.text, re.S | re.I)
+            h.feed(html)
+            judul = re.search(r"<title>(.*?)</title>", html, re.S | re.I)
             print("  judul:", judul.group(1).strip() if judul else "-")
             print("  header tabel:", h.th[:40])
             print("  form:", h.forms[:10], " script:", sorted(h.scripts)[:15])
-            api = sorted(set(re.findall(r"""["'](/(?:api|data|json|export|download)[^"'\s]*)["']""", r.text)))
+            api = sorted(set(re.findall(r"""["']((?:/|\./)?(?:api|data|json|export|download)[^"'\s]*)["']""", html)))
             print("  kemungkinan endpoint:", api[:30])
-            dalam = sorted(l for l in h.links if l.startswith("/") or l.startswith(base))
-            print("  tautan internal:", dalam[:60])
+            from urllib.parse import urljoin, urlparse
+            teks = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"(?is)<(script|style).*?</\1>", "", r.text))).strip()
+            print("  teks halaman (awal):", teks[:900])
+            dalam = []
+            for l in sorted(h.links):
+                u = urljoin(url if url.endswith("/") or "." in url.rsplit("/", 1)[-1] else url + "/", l)
+                if urlparse(u).netloc == urlparse(base).netloc and not l.startswith(("#", "?", "mailto:")):
+                    dalam.append(urlparse(u).path or "/")
+            dalam = sorted(set(dalam))
+            print(f"  tautan internal ({len(dalam)}):", dalam[:80])
             for l in dalam:
-                if len(antre) < 40:
-                    antre.append(l.replace(base, "") or "/")
+                if len(antre) < 40 and l.count("/") <= 4:
+                    antre.append(l)
 
 
 # ---------- mode data ----------
