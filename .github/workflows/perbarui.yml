@@ -63,7 +63,7 @@ jobs:
         run: |
           git config user.name "itkp-bot"
           git config user.email "itkp-bot@users.noreply.github.com"
-          git add data public/data
+          git add -A data public/data
           git diff --cached --quiet || git commit -m "Data ITKP $(TZ=Asia/Jakarta date +'%Y-%m-%d %H:%M') WIB"
           git push || echo "Push dilewati"
       - uses: actions/configure-pages@v5
