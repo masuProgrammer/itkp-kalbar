@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ITKP Pemprov Kalbar</title>
+<meta name="description" content="Pemantauan publik Indeks Tata Kelola Pengadaan (komponen Pemanfaatan Sistem Pengadaan) Pemerintah Provinsi Kalimantan Barat, per perangkat daerah.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="band top">
+  <div class="wrap">
+    <p class="kicker">Pemerintah Provinsi Kalimantan Barat · Tahun Anggaran <span id="m-tahun">2026</span></p>
+    <h1>Seberapa baik Pemprov Kalbar memakai sistem pengadaan elektronik?</h1>
+    <p class="sub">Indeks Tata Kelola Pengadaan (ITKP), komponen Pemanfaatan Sistem Pengadaan, skala 30. Data per <b id="m-tgl">…</b> · diperbarui <span id="m-upd">…</span></p>
+    <div id="m-banner" class="banner" hidden></div>
+  </div>
+</header>
+
+<section class="band hero">
+  <div class="wrap hero-grid">
+    <div class="skor">
+      <p class="lbl">Nilai Pemprov saat ini</p>
+      <p class="big"><span id="h-nilai">–</span><small>/30</small></p>
+      <p class="delta" id="h-delta"></p>
+      <div class="tgt" aria-hidden="true"><div class="tgt-bar"><span id="h-fill"></span><i id="h-mark"></i></div>
+        <div class="tgt-lbl"><span>0</span><span id="h-tgt-lbl">Target</span><span>30</span></div></div>
+      <p class="note" id="h-kurang"></p>
+    </div>
+    <figure class="trend">
+      <figcaption>Nilai Pemprov per hari <span class="lg"><i class="sw a"></i>Nilai <i class="sw t"></i>Target</span></figcaption>
+      <div class="fig" id="ch-tren" role="img" aria-label="Grafik nilai ITKP Pemprov per hari"><svg></svg></div>
+    </figure>
+  </div>
+  <div class="wrap kpis" id="kpis"></div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Tujuh komponen penilaian</h2>
+    <p class="sub">Nilai tiap komponen naik bertingkat saat capaiannya melewati ambang. Kolom kanan menyebut berapa rupiah realisasi lagi yang dibutuhkan untuk naik satu tingkat.</p>
+    <div id="komp" class="komp"></div>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap two">
+    <div>
+      <h2>Realisasi per jalur pengadaan</h2>
+      <p class="sub">Batang abu-abu: posisi <span class="m-base">awal pemantauan</span>. Batang hijau: hari ini.</p>
+      <div id="jalur" class="bars"></div>
+    </div>
+    <div>
+      <h2>OPD paling menentukan</h2>
+      <p class="sub">Kenaikan nilai Pemprov bila seluruh RUP OPD itu terealisasi, OPD lain tetap.</p>
+      <ol id="penentu" class="penentu"></ol>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="daftar">
+  <div class="wrap">
+    <h2>Capaian per perangkat daerah</h2>
+    <div class="ctl">
+      <label class="srch"><span class="vh">Cari perangkat daerah</span><input id="q" type="search" placeholder="Cari OPD, mis. Dinas Kesehatan" autocomplete="off"></label>
+      <label class="sel"><span>Urutkan</span><select id="urut">
+        <option value="nilai">Nilai tertinggi</option>
+        <option value="rendah">Nilai terendah</option>
+        <option value="naik">Kenaikan terbesar</option>
+        <option value="potensi">Paling menentukan Pemprov</option>
+        <option value="persen">% realisasi tertinggi</option>
+        <option value="rup">RUP terbesar</option>
+      </select></label>
+    </div>
+    <p class="sub" id="t-info"></p>
+    <div class="scroll"><table class="t stack" id="tabel">
+      <thead><tr><th class="n">#</th><th>Perangkat daerah</th><th class="n">Nilai /30</th><th class="n">Naik</th><th class="n">Realisasi</th><th class="n">% dari RUP</th><th class="n">Potensi Pemprov</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="band alt" id="detail" hidden>
+  <div class="wrap">
+    <div class="d-head"><div><p class="kicker">Rincian perangkat daerah</p><h2 id="d-nama"></h2></div>
+      <button type="button" class="btn" id="d-tutup">Kembali ke daftar</button></div>
+    <p class="lede" id="d-lede"></p>
+    <div class="kpis" id="d-kpis"></div>
+    <div class="two">
+      <div><h3>Komponen: OPD dibanding Pemprov</h3><div class="scroll"><table class="t stack" id="d-komp">
+        <thead><tr><th>Komponen</th><th class="n">Capaian OPD</th><th class="n">Nilai OPD</th><th class="n">Nilai Pemprov</th><th class="n">Maks.</th></tr></thead><tbody></tbody></table></div>
+        <ul class="todo" id="d-todo"></ul></div>
+      <div><h3>Realisasi per jalur</h3><div id="d-jalur" class="bars"></div>
+        <h3>Nilai OPD per hari</h3><div class="fig sm" id="ch-opd" role="img" aria-label="Grafik nilai OPD per hari"><svg></svg></div></div>
+    </div>
+  </div>
+</section>
+
+<footer class="band foot">
+  <div class="wrap">
+    <details>
+      <summary>Cara angka dihitung</summary>
+      <ul>
+        <li>Sumber: <span id="m-sumber">…</span>. Data ditarik otomatis beberapa kali sehari; INAPROC sendiri tersinkron sekali sehari.</li>
+        <li>Realisasi dihitung pada tahap kontrak atau serah terima, dari tujuh jalur: e-Tendering, e-Katalog, Toko Daring, Pengadaan Langsung, Penunjukan Langsung, Pencatatan Non Tender, dan Pencatatan Swakelola.</li>
+        <li>Tangga nilai mengikuti Kepka LKPP 74/2026. Komponen 1a (pengumuman RUP 31 Maret) memakai nilai Pemprov, 5 dari 5. Komponen tanpa RUP pada suatu OPD tidak dihitung, lalu nilainya disetarakan ke skala 30.</li>
+        <li>Nilai per OPD adalah <b>simulasi</b> untuk memantau kedisiplinan pemanfaatan sistem, bukan nilai resmi LKPP. Nilai resmi ITKP ditetapkan LKPP.</li>
+        <li>"Potensi Pemprov" adalah kenaikan nilai Pemprov bila seluruh RUP OPD itu terealisasi, dengan OPD lain tetap. Potensi antar-OPD tidak bisa dijumlahkan karena nilainya bertingkat.</li>
+      </ul>
+    </details>
+    <p class="fine">Halaman pemantauan berbasis data INAPROC. Bukan publikasi resmi LKPP.</p>
+  </div>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

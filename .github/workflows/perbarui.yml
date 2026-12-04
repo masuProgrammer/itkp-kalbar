@@ -1,0 +1,73 @@
+name: Perbarui data ITKP
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"   # tiap 3 jam (UTC); data INAPROC sendiri tersinkron dini hari
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "normal = tarik data dan terbitkan; probe = cetak struktur situs sumber saja"
+        type: choice
+        options: [normal, probe]
+        default: normal
+      jalur_probe:
+        description: "Jalur yang diperiksa saat probe, pisahkan dengan spasi (contoh: / /api /rup)"
+        default: "/"
+  push:
+    branches: [main]
+    paths: ["public/**", "pipeline/**", ".github/workflows/**"]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: perbarui-itkp
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'probe'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - name: Probe sumber (hanya struktur, tanpa isi data)
+        env:
+          PBJ_URL: ${{ secrets.PBJ_URL }}
+          PBJ_USER: ${{ secrets.PBJ_USER }}
+          PBJ_PASS: ${{ secrets.PBJ_PASS }}
+        run: python pipeline/build.py --probe ${{ inputs.jalur_probe }}
+
+  perbarui:
+    if: github.event_name != 'workflow_dispatch' || inputs.mode == 'normal'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - name: Tarik data dan hitung ITKP
+        env:
+          PBJ_URL: ${{ secrets.PBJ_URL }}
+          PBJ_USER: ${{ secrets.PBJ_USER }}
+          PBJ_PASS: ${{ secrets.PBJ_PASS }}
+        run: python pipeline/build.py
+      - name: Simpan riwayat harian ke repo
+        run: |
+          git config user.name "itkp-bot"
+          git config user.email "itkp-bot@users.noreply.github.com"
+          git add data public/data
+          git diff --cached --quiet || git commit -m "Data ITKP $(TZ=Asia/Jakarta date +'%Y-%m-%d %H:%M') WIB"
+          git push || echo "Push dilewati"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: public }
+      - id: deploy
+        uses: actions/deploy-pages@v4

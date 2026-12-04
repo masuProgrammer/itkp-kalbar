@@ -1,0 +1,36 @@
+# Konfigurasi sumber data.
+# URL dasar dan akun basic auth TIDAK ditulis di sini: diambil dari GitHub Secrets
+# PBJ_URL, PBJ_USER, PBJ_PASS.
+#
+# Selama `path` masih kosong, pipeline memakai DATA CONTOH dan dashboard memberi label jelas.
+# Jalankan workflow dengan mode "probe" untuk melihat struktur data.pbj.my.id,
+# lalu isi path dan nama kolom di bawah.
+
+tahun: 2026
+target_pemprov: 26          # target Biro PBJ, skala 30
+baseline: "2026-12-01"      # tanggal pembanding "sejak pendampingan"
+
+rup:
+  path: ""                  # contoh: /api/rup?tahun=2026&klpd=D12  (relatif ke PBJ_URL)
+  format: json              # json | csv | xlsx
+  baris: ""                 # untuk JSON bersarang: kunci daftar baris, contoh "data"
+  kolom:
+    opd: nama_satker
+    pagu: pagu
+    metode: metode_pengadaan
+    jenis: jenis_pengadaan   # berisi "Penyedia" / "Swakelola"; kosongkan bila tidak ada
+
+realisasi:
+  path: ""
+  format: json
+  baris: ""
+  kolom:
+    opd: nama_satker
+    nilai: nilai_realisasi
+    jalur: sumber_transaksi  # tender / katalog / toko daring / PL / PenL / pencatatan ...
+    status: status           # kosongkan bila semua baris dihitung
+  status_dihitung: [kontrak, serah terima, selesai, berlangsung]
+
+# Penyamaan nama OPD (UPT digabung ke induk, singkatan, salah ketik).
+# Kiri: potongan teks nama dari sumber (huruf kecil), kanan: nama OPD tampil.
+alias_opd: {}
