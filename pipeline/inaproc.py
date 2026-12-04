@@ -111,7 +111,27 @@ def ringkas(cfg):
         elif p["c"] == "penl":
             o["rup_penl"] += p["p"]
 
+    # ---------- revisi RUP: kode lama -> kode baru (ikuti rantai sampai paket aktif) ----------
+    revisi = defaultdict(list)
+    for r in baca(s, "rup", klpd, "RUP-History-Kaji-Ulang", th):
+        if v(r, "jenis_revisi") in ("SATUKESATU", "SATUKEBANYAK") and v(r, "kd_rup_lama") and v(r, "kd_rup_baru"):
+            revisi[v(r, "kd_rup_lama")].append((v(r, "tgl_kaji_ulang"), v(r, "kd_rup_baru")))
+    dialihkan = Counter()
+
+    def ikuti(kode):
+        lihat = set()
+        while kode and kode not in paket and kode in revisi and kode not in lihat:
+            lihat.add(kode)
+            tujuan = [b for _, b in sorted(revisi[kode])]
+            aktif_ = [b for b in tujuan if b in paket]
+            kode = aktif_[0] if aktif_ else tujuan[-1]
+        return kode
+
     def catat(kode, nama_satker, kd_satker, jalur, nilai, st="", ket=""):
+        asli = kode
+        kode = ikuti(kode)
+        if kode != asli and kode in paket:
+            dialihkan[jalur] += nilai
         pk = paket.get(kode)
         o = pk["o"] if pk else satker.get(kd_satker) or opd(nama_satker)
         out[o][jalur] += nilai
@@ -127,7 +147,7 @@ def ringkas(cfg):
             contoh_lepas[(jalur, alasan)].append(nilai)
 
     def proses(kode, ket):
-        pk = paket.get(kode)
+        pk = paket.get(ikuti(kode))
         if pk and not pk["ket"]:
             pk["ket"] = ket
 
@@ -191,6 +211,8 @@ def ringkas(cfg):
 
     if abaikan:
         print("  e-Katalog tidak dihitung (status):", dict(abaikan), file=sys.stderr)
+    if dialihkan:
+        print("  realisasi dialihkan dari kode RUP lama ke kode revisi (Rp):", {k: round(x) for k, x in dialihkan.items()}, file=sys.stderr)
     if lepas:
         print("  realisasi tanpa kode RUP yang cocok (Rp):", {k: round(x) for k, x in lepas.items()}, file=sys.stderr)
         for (j, a), xs in sorted(contoh_lepas.items(), key=lambda kv: -sum(kv[1])):
