@@ -16,6 +16,7 @@ import itkp
 import demo
 import paket as pkt
 import sumber
+import inaproc
 
 AKAR = Path(__file__).resolve().parent.parent
 RIWAYAT = AKAR / "data" / "riwayat.json"
@@ -116,7 +117,8 @@ def main():
 
     sekarang = datetime.now(WIB)
     hari_ini = sekarang.date().isoformat()
-    siap = bool(cfg["rup"].get("path") and cfg["realisasi"].get("path"))
+    pakai_inaproc = cfg.get("mode") == "inaproc"
+    siap = pakai_inaproc or bool(cfg["rup"].get("path") and cfg["realisasi"].get("path"))
     meta = {"diperbarui": sekarang.isoformat(timespec="minutes"), "status": "ok"}
 
     paket, awal = None, {}
@@ -125,9 +127,9 @@ def main():
         meta.update(mode="contoh", sumber="Data contoh acak (sumber nyata belum dikonfigurasi)")
     else:
         riw = baca(RIWAYAT, {})
-        meta.update(mode="langsung", sumber="data.pbj.my.id (RUP dan realisasi INAPROC)")
+        meta.update(mode="langsung", sumber=f"Dataset INAPROC KLPD {cfg.get('klpd', '')} (RUP, e-Kontrak tender/non-tender, pencatatan, e-Katalog) melalui data.pbj.my.id")
         try:
-            riw[hari_ini], paket = sumber.ringkas(cfg)
+            riw[hari_ini], paket = (inaproc if pakai_inaproc else sumber).ringkas(cfg)
             tulis(RIWAYAT, riw)
             simpan = baca(PAKET_AWAL, None)
             if not simpan:  # realisasi tiap paket saat pertama kali tercatat = titik awal pemantauan

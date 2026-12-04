@@ -6,6 +6,9 @@
 # Jalankan workflow dengan mode "probe" untuk melihat struktur data.pbj.my.id,
 # lalu isi path dan nama kolom di bawah.
 
+# mode "inaproc": baca langsung dataset parquet INAPROC di /inaproc/<grup>/<klpd>/<dataset>/<tahun>/
+mode: inaproc
+klpd: D197                  # Provinsi Kalimantan Barat
 tahun: 2026
 target_pemprov: 26          # target Biro PBJ, skala 30
 baseline: "2026-12-01"      # tanggal pembanding "sejak pendampingan"
@@ -36,4 +39,6 @@ realisasi:
 
 # Penyamaan nama OPD (UPT digabung ke induk, singkatan, salah ketik).
 # Kiri: potongan teks nama dari sumber (huruf kecil), kanan: nama OPD tampil.
-alias_opd: {}
+alias_opd:
+  "upt pemeliharaan jalan dan jembatan": Dinas Pekerjaan Umum dan Penataan Ruang
+  "upt pelayanan pendapatan daerah": Badan Pendapatan Daerah

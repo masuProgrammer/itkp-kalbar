@@ -20,7 +20,7 @@ def status(pk):
         return "B"
     if pk["c"] == "swa":
         st = pk.get("st", "").lower()
-        if "berlangsung" in st:
+        if "berlangsung" in st or "berjalan" in st:
             return "S"
         if st:
             return "T"
@@ -51,7 +51,7 @@ def tulis_per_opd(paket, awal, folder: Path):
             n["gerak"] += naik > 0
             n["sisa"] += sisa
             baris.append([pk["k"], pk["n"], pk["m"], round(pk["p"]), round(pk["r"]), round(sisa), s,
-                          round(naik) if naik > 0 else 0, pk.get("st", "")])
+                          round(naik) if naik > 0 else 0, pk.get("ket", pk.get("st", ""))])
         baris.sort(key=lambda b: ("BST".index(b[6]), -b[5], -b[3]))
         isi = {"opd": opd, "kolom": ["kode", "nama", "metode", "pagu", "realisasi", "sisa", "status", "naik", "ket"],
                "baris": baris}
